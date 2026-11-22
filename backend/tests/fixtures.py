@@ -1,5 +1,13 @@
 """Synthetic Atom responses shared by parser and API integration tests."""
 
+from unittest.mock import Mock
+
+
+def arxiv_response(content):
+    response = Mock(content=content, status_code=200)
+    response.iter_content.side_effect = lambda **kwargs: (response.content,)
+    return response
+
 
 def atom_feed(total=1, start=0, count=1):
     """Build small, synthetic arXiv responses for pagination and parsing tests."""

@@ -1,11 +1,11 @@
 """Verify HTTP contracts and application integration without external requests."""
 
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import patch
 
 from backend import create_app
 from backend.clients import arxiv as arxiv_client
-from backend.tests.fixtures import atom_feed
+from backend.tests.fixtures import arxiv_response, atom_feed
 
 
 class SearchRouteTests(unittest.TestCase):
@@ -136,7 +136,7 @@ class ApplicationIntegrationTests(unittest.TestCase):
     def test_search_runs_through_the_client_and_parser(self):
         app = create_app()
         app.config["TESTING"] = True
-        response_data = Mock(content=atom_feed(total=21, start=20, count=1))
+        response_data = arxiv_response(atom_feed(total=21, start=20, count=1))
         with (
             patch("backend.clients.arxiv._last_request_started", None),
             patch("backend.clients.arxiv.requests.get", return_value=response_data) as upstream,

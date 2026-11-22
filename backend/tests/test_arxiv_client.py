@@ -6,12 +6,13 @@ from unittest.mock import Mock, patch
 import requests
 
 from backend.clients import arxiv as arxiv_client
-from backend.tests.fixtures import atom_feed
+from backend.tests.fixtures import arxiv_response, atom_feed
 
 
 class ArxivClientTests(unittest.TestCase):
     def setUp(self):
         arxiv_client._last_request_started = None
+        arxiv_client._retry_until = 0
         for target, name in (
             ("backend.clients.arxiv.requests.get", "get"),
             ("backend.clients.arxiv.time.sleep", "sleep"),
@@ -21,7 +22,7 @@ class ArxivClientTests(unittest.TestCase):
             setattr(self, name, patcher.start())
             self.addCleanup(patcher.stop)
         self.clock.return_value = 1000.0
-        self.response = Mock(content=atom_feed())
+        self.response = arxiv_response(atom_feed())
         self.get.return_value = self.response
 
     def test_parses_paper_metadata_and_normalizes_whitespace(self):
@@ -39,8 +40,8 @@ class ArxivClientTests(unittest.TestCase):
 
     def test_pages_use_twenty_result_windows_and_last_page_metadata(self):
         self.get.side_effect = [
-            Mock(content=atom_feed(total=21, count=20)),
-            Mock(content=atom_feed(total=21, start=20, count=1)),
+            arxiv_response(atom_feed(total=21, count=20)),
+            arxiv_response(atom_feed(total=21, start=20, count=1)),
         ]
         first = arxiv_client.search_papers("sample", 1)
         second = arxiv_client.search_papers("sample", 2)
@@ -113,14 +114,19 @@ class ArxivClientTests(unittest.TestCase):
 
     def test_upstream_rate_limit_becomes_service_unavailable(self):
         self.response.raise_for_status.side_effect = requests.HTTPError(
-            "Too many requests", response=Mock(status_code=429)
+            "Too many requests", response=Mock(status_code=429, headers={"Retry-After": "15"})
         )
         with self.assertRaises(arxiv_client.ArxivError) as caught:
             arxiv_client.search_papers("sample", 1)
         self.assertEqual(caught.exception.status_code, 503)
+        self.assertEqual(caught.exception.retry_after, 15)
+        with self.assertRaises(arxiv_client.ArxivError) as blocked:
+            arxiv_client.search_papers("second", 1)
+        self.assertEqual(blocked.exception.status_code, 503)
+        self.get.assert_called_once()
 
     def test_request_starts_are_spaced_three_seconds_apart(self):
-        self.clock.side_effect = [100.0, 101.0, 103.0]
+        self.clock.side_effect = [100.0, 100.1, 101.0, 103.0, 103.1]
         arxiv_client.search_papers("first", 1)
         arxiv_client.search_papers("second", 1)
         self.sleep.assert_called_once_with(2.0)
