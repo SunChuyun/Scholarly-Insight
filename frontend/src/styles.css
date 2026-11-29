@@ -1627,3 +1627,14 @@ select {
     scroll-behavior: auto !important;
   }
 }
+
+/* Shared public engagement controls on cards and paper details. */
+.paper-interactions { margin-top: 1.25rem; }
+.interaction-bar { display: flex; flex-wrap: wrap; gap: .5rem; padding-top: 1rem; border-top: 1px solid var(--border, #dce3dd); }
+.interaction-button { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; min-height: 42px; padding: .55rem .8rem; border: 1px solid #dce3dd; border-radius: 999px; background: transparent; color: #526358; cursor: pointer; font: inherit; font-size: .85rem; }
+.interaction-button:hover, .interaction-button.selected { background: #e9f1e9; border-color: #63816a; color: #234d35; }
+.interaction-button.selected svg { fill: #cbdccc; }
+.interaction-button:disabled { opacity: .5; cursor: wait; }
+.interaction-button span { font-variant-numeric: tabular-nums; font-weight: 700; }
+.paper-card .discussion { margin-top: 1.5rem; }
+@media (max-width: 480px) { .interaction-button { padding: .5rem .6rem; gap: .3rem; } }

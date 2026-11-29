@@ -86,3 +86,7 @@ Serve `dist/` with a single-page app fallback to `index.html` for routes such as
 Fonts are loaded from Google Fonts with local system/Georgia fallbacks. No paper metadata is sent to that font provider. The frontend does not create synthetic search results or store private research data in browser storage; Firebase handles its own authentication persistence.
 
 Reference: [backend integration guide](../backend/README.md), [Vite guide](https://vite.dev/guide/), [Firebase Web Authentication](https://firebase.google.com/docs/auth/web/start), [React Router](https://reactrouter.com/start/declarative/installation).
+
+### Paper interaction controls
+
+Search cards, library/notification cards, and paper details show Like, Save, and Comments controls with public totals. Guests may open the discussion; liking, saving, and posting require sign-in. Comments opens an inline discussion on cards. Counts refresh after local interactions, on window focus, and every minute while the page is visible. Counts come from this application's database, not arXiv-wide usage metrics. The backend must include migration `0002` and `/api/engagement` and `/api/likes`.

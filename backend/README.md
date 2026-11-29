@@ -169,3 +169,9 @@ Serve HTTPS through the hosting platform or a reverse proxy. Run `python -m back
 Keep `FIREBASE_AUTH_EMULATOR_HOST` unset when deploying. Emulator mode is restricted to loopback development with a demo project. Store credentials in the host's secret configuration. Verify `/api/ready`, a real search, sign-in, and data survival after a restart on the target host.
 
 [Firebase Auth Emulator](https://firebase.google.com/docs/emulator-suite/connect_auth) · [Firebase token verification](https://firebase.google.com/docs/auth/admin/verify-id-tokens) · [arXiv API manual](https://info.arxiv.org/help/api/user-manual.html) · [arXiv API terms](https://info.arxiv.org/help/api/tou.html)
+
+### Public paper engagement
+
+`GET /api/engagement?paper_id=...` returns `likes`, `favorites`, and `comments` totals for everyone, plus `liked` and `saved` for the signed-in reader (false for guests). Comment totals include replies and exclude deleted comments. Paper versions share the same totals. No reader identities or private library contents are exposed.
+
+Authenticated readers use `PUT /api/likes` with `{"paper_id":"..."}` to like a paper and `DELETE /api/likes?paper_id=...` to undo it. Repeated requests are idempotent. Favorites continue to use the existing `/api/favorites` endpoints. Start the backend normally to apply migration `0002` before serving the new frontend.

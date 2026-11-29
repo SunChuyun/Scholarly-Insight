@@ -1,3 +1,4 @@
+import { PaperInteractions } from "./PaperInteractions";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
@@ -51,6 +52,7 @@ export function PaperCard({
           </a>
         </div>
       </div>
+      <PaperInteractions paperId={paper.id} />
     </article>
   );
 }

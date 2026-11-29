@@ -78,7 +78,7 @@ function Workspace() {
   const links = [
     { to: "/search", label: "Discover", Icon: Compass },
     { to: "/library", label: "My library", Icon: Bookmark },
-    { to: "/subscriptions", label: "Following", Icon: Radio },
+    { to: "/subscriptions", label: "Subscriptions", Icon: Radio },
   ];
   return (
     <div className="app-shell">

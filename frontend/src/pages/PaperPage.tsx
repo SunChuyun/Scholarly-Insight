@@ -1,28 +1,20 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Bookmark, Check, ExternalLink, FileText } from "lucide-react";
+import { ExternalLink, FileText } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
 import { api } from "../api/client";
-import { useAction, useResource } from "../api/hooks";
+import { useResource } from "../api/hooks";
 import type { Paper } from "../types";
-import { Discussion } from "../components/Discussion";
+import { PaperInteractions } from "../components/PaperInteractions";
 import {
   Empty,
   ErrorNotice,
   Loading,
   dateLabel,
-  paperPath,
 } from "../components/ui";
 
 function PersonalPaperActions({ paper }: { paper: Paper }) {
   const { user } = useAuth();
-  const status = useResource<{ saved: boolean }>(
-    user
-      ? `/favorites/status?${new URLSearchParams({ paper_id: paper.id })}`
-      : null,
-    true,
-  );
-  const action = useAction();
   const [historyError, setHistoryError] = useState<unknown>();
   useEffect(() => {
     if (!user) return;
@@ -37,55 +29,9 @@ function PersonalPaperActions({ paper }: { paper: Paper }) {
     });
     return () => controller.abort();
   }, [paper.id, user]);
-  if (!user)
-    return (
-      <Link
-        className="button secondary full-width"
-        to={`/sign-in?${new URLSearchParams({ next: paperPath(paper.id) })}`}
-      >
-        <Bookmark size={18} />
-        Sign in to save
-      </Link>
-    );
-  const saved = status.data?.saved;
-  return (
-    <>
-      <button
-        className={`button ${saved ? "saved-button" : "secondary"} full-width`}
-        disabled={action.pending || status.loading || !status.data}
-        onClick={() =>
-          void action.run(async () => {
-            await api(
-              saved
-                ? `/favorites?${new URLSearchParams({ paper_id: paper.id })}`
-                : "/favorites",
-              {
-                method: saved ? "DELETE" : "PUT",
-                authenticated: true,
-                ...(saved ? {} : { body: { paper_id: paper.id } }),
-              },
-            );
-            status.reload();
-          })
-        }
-      >
-        {saved ? <Check size={18} /> : <Bookmark size={18} />}
-        {action.pending
-          ? "Updating…"
-          : saved
-            ? "Saved to library"
-            : "Save to library"}
-      </button>
-      <ErrorNotice error={status.error} retry={status.reload} />
-      <ErrorNotice error={action.error} />
-      {Boolean(historyError) && (
-        <p className="field-error" role="status">
-          This visit could not be added to your reading history.
-        </p>
-      )}
-    </>
-  );
+  return historyError ? <p className="field-error" role="status">This visit could not be added to your reading history.</p> : null;
 }
+
 function PaperDetail({ paper }: { paper: Paper }) {
   return (
     <>
@@ -117,7 +63,7 @@ function PaperDetail({ paper }: { paper: Paper }) {
             <p className="eyebrow">Abstract</p>
             <p>{paper.abstract}</p>
           </div>
-          <Discussion paperId={paper.id} />
+          <PaperInteractions paperId={paper.id} initiallyOpen />
         </article>
         <aside className="paper-aside">
           <p className="eyebrow">Read. Reflect. Revisit.</p>

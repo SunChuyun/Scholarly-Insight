@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { MessageSquare } from "lucide-react";
 import { useAuth } from "../auth/AuthProvider";
+import { refreshInteractions } from "../api/events";
 import { api } from "../api/client";
 import { useAction, useResource } from "../api/hooks";
 import type { Collection, Comment } from "../types";
@@ -37,6 +38,7 @@ function CommentForm({
           ...(parentId ? { parent_id: parentId } : {}),
         },
       });
+      refreshInteractions();
       setBody("");
       done();
     });
@@ -160,7 +162,9 @@ function CommentItem({
               <MessageSquare size={15} />
               {expanded
                 ? "Hide replies"
-                : `${comment.reply_count} ${comment.reply_count === 1 ? "reply" : "replies"}`}
+                : comment.reply_count === 0
+                  ? "Reply"
+                  : `${comment.reply_count} ${comment.reply_count === 1 ? "reply" : "replies"}`}
             </button>
           )}
         {comment.can_edit && !editing && (
@@ -207,6 +211,7 @@ function CommentItem({
                 method: "DELETE",
                 authenticated: true,
               });
+              refreshInteractions();
               setConfirm(false);
               refresh();
             })
@@ -238,7 +243,7 @@ function CommentList({
   const [page, setPage] = useState(1);
   const params = new URLSearchParams({ paper_id: paperId, page: String(page) });
   if (parentId) params.set("parent_id", String(parentId));
-  const resource = useResource<Collection<Comment>>(`/comments?${params}`);
+  const resource = useResource<Collection<Comment>>(`/comments?${params}`, false, true);
   function refresh() {
     resource.reload();
     onChanged?.();

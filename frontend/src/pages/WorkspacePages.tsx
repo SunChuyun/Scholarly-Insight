@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Bell, Plus, Radio, Trash2 } from "lucide-react";
+import { refreshInteractions } from "../api/events";
 import { api } from "../api/client";
 import { useAction, useResource } from "../api/hooks";
 import type { Activity, Collection, Inbox, Subscription } from "../types";
@@ -92,6 +93,7 @@ export function LibraryPage() {
                         `/${tab}?${new URLSearchParams({ paper_id: item.paper_id })}`,
                         { method: "DELETE", authenticated: true },
                       );
+                      refreshInteractions();
                       resource.reload();
                     })
                   }
@@ -188,7 +190,7 @@ export function SubscriptionsPage() {
     <>
       <PageHeading
         eyebrow="Keep your curiosity going"
-        title="Follow the conversation"
+        title="Your subscriptions"
         description="Stay up to date with new papers in the topics you care about."
       />
       <section className="panel subscription-form">
@@ -275,7 +277,8 @@ export function SubscriptionsPage() {
                           authenticated: true,
                           body: { enabled: !item.enabled },
                         });
-                        resource.reload();
+                        refreshInteractions();
+                      resource.reload();
                       })
                     }
                   >
@@ -357,7 +360,7 @@ export function NotificationsPage({
     <>
       <PageHeading
         eyebrow="From your research community"
-        title="Your research, refreshed"
+        title="Notifications"
         description="New papers from the topics you follow, all in one place."
       >
         <span className="count-pill">

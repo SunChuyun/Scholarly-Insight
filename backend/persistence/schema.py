@@ -102,3 +102,13 @@ comments = sa.Table(
     sa.Column("deleted_at", timestamp),
 )
 sa.Index("ix_comments_thread", comments.c.paper_id, comments.c.parent_id, comments.c.id)
+
+
+likes = sa.Table(
+    "likes", metadata,
+    sa.Column("uid", sa.ForeignKey("users.uid", ondelete="CASCADE"), primary_key=True),
+    sa.Column("paper_id", sa.ForeignKey("papers.id"), primary_key=True),
+    sa.Column("created_at", timestamp, nullable=False),
+)
+sa.Index("ix_likes_paper_id", likes.c.paper_id)
+sa.Index("ix_favorites_paper_id", favorites.c.paper_id)

@@ -19,6 +19,7 @@ vi.mock("../auth/AuthProvider", () => ({
   useAuth: () => ({ user: state.user, loading: false }),
 }));
 import App from "../App";
+import { Discussion } from "../components/Discussion";
 import {
   LibraryPage,
   NotificationsPage,
@@ -154,6 +155,9 @@ it("creates, pauses, and removes a subscription using the API contract", async (
     category: "cs.CL",
     enabled: false,
   });
+  await userEvent.click(screen.getByRole("button", { name: "Resume" }));
+  await screen.findByRole("button", { name: "Pause" });
+  expect(items[0].enabled).toBe(true);
   await userEvent.click(
     screen.getByRole("button", { name: "Remove subscription transformer" }),
   );
@@ -207,7 +211,7 @@ it("saves a paper, records history, and creates then edits a comment", async () 
     vi.fn().mockImplementation(async (url: string, options: RequestInit) => {
       const body = options.body ? JSON.parse(String(options.body)) : {};
       if (url.startsWith("/api/papers")) return response(paper);
-      if (url.startsWith("/api/favorites/status")) return response({ saved });
+      if (url.startsWith("/api/engagement")) return response({ saved, liked: false, likes: 0, favorites: saved ? 1 : 0, comments: comments.length });
       if (url === "/api/favorites") {
         saved = true;
         return response({ paper_id: "1706.03762" });
@@ -311,4 +315,60 @@ it("immediately removes the previous user library when the account changes", asy
   );
   resolveNew(response(collection([])));
   await screen.findByText("Your next favorite is waiting");
+});
+
+it("filters unread notifications and clears the list when all are read", async () => {
+  let read = false;
+  const refreshCount = vi.fn();
+  const fetch = vi.fn(async (url: string, options: RequestInit) => {
+    if (options.method === "PATCH") {
+      expect(url).toBe("/api/notifications");
+      expect(JSON.parse(String(options.body))).toEqual({ read: true });
+      read = true;
+      return response({ updated: 1 });
+    }
+    const unread = new URL(url, "http://localhost").searchParams.get("unread") === "true";
+    return response({ ...collection(unread && read ? [] : [{ id: 1, paper, created_at: "2026-11-28T12:00:00Z", read_at: read ? "2026-11-28T12:00:00Z" : null }]), unread_count: read ? 0 : 1 });
+  });
+  vi.stubGlobal("fetch", fetch);
+  render(<MemoryRouter><NotificationsPage refreshCount={refreshCount} /></MemoryRouter>);
+  await screen.findByText("1 unread");
+  await userEvent.click(screen.getByRole("link", { name: "Unread" }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledWith("/api/notifications?page=1&unread=true", expect.anything()));
+  await userEvent.click(screen.getByRole("button", { name: "Mark all as read" }));
+  await screen.findByText("You're all caught up");
+  expect(screen.getByText("0 unread")).toBeInTheDocument();
+  expect(refreshCount).toHaveBeenCalled();
+});
+
+it("posts one-level replies and deletes only an editable comment", async () => {
+  const parent = { id: 1, paper_id: "1706.03762", parent_id: null, body: "Parent thought", author: { display_name: "Reader" }, created_at: "2026-11-28T12:00:00Z", updated_at: "2026-11-28T12:00:00Z", deleted: false, can_edit: false, reply_count: 0 };
+  let replies: Record<string, unknown>[] = [];
+  vi.stubGlobal("fetch", vi.fn(async (url: string, options: RequestInit) => {
+    if (options.method === "POST") {
+      const body = JSON.parse(String(options.body));
+      expect(body.parent_id).toBe(1);
+      replies = [{ ...parent, id: 2, parent_id: 1, body: body.body, can_edit: true }];
+      parent.reply_count = 1;
+      return response(replies[0], 201);
+    }
+    if (options.method === "DELETE") {
+      expect(url).toBe("/api/comments/2");
+      replies = [];
+      parent.reply_count = 0;
+      return response(null, 204);
+    }
+    return response(collection(url.includes("parent_id=1") ? replies : [parent]));
+  }));
+  render(<MemoryRouter><Discussion paperId="1706.03762" /></MemoryRouter>);
+  await userEvent.click(await screen.findByRole("button", { name: "Reply" }));
+  expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+  await userEvent.type(screen.getByRole("textbox", { name: "Your reply" }), "A test reply");
+  await userEvent.click(screen.getByRole("button", { name: "Post reply" }));
+  await screen.findByText("A test reply");
+  expect(screen.getAllByRole("button", { name: "Edit" })).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "Delete" }));
+  await userEvent.click(screen.getByRole("button", { name: "Confirm" }));
+  await waitFor(() => expect(screen.queryByText("A test reply")).not.toBeInTheDocument());
+  expect(screen.getByText("Parent thought")).toBeInTheDocument();
 });

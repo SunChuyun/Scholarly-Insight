@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./client";
 
-export function useResource<T>(path: string | null, authenticated = false) {
+export function useResource<T>(
+  path: string | null,
+  authenticated = false,
+  retainOnReload = false,
+) {
   const [revision, setRevision] = useState(0);
   const [state, setState] = useState<{
     key: string | null;
@@ -13,7 +17,11 @@ export function useResource<T>(path: string | null, authenticated = false) {
   useEffect(() => {
     if (!path) return;
     const controller = new AbortController();
-    setState({ key: path, revision, loading: true });
+    // Keep comment threads mounted while refreshing their reply counts.
+    setState((previous) => ({
+      key: path, revision, loading: true,
+      data: retainOnReload && previous.key === path ? previous.data : undefined,
+    }));
     api<T>(path, { authenticated, signal: controller.signal }).then(
       (data) => {
         if (!controller.signal.aborted)
@@ -21,15 +29,22 @@ export function useResource<T>(path: string | null, authenticated = false) {
       },
       (error) => {
         if (!controller.signal.aborted)
-          setState({ key: path, revision, error, loading: false });
+          setState((previous) => ({
+            key: path, revision, error, loading: false,
+            data: retainOnReload && previous.key === path ? previous.data : undefined,
+          }));
       },
     );
     return () => controller.abort();
-  }, [path, authenticated, revision]);
+  }, [path, authenticated, revision, retainOnReload]);
   const current =
     path && state.key === path && state.revision === revision
       ? state
-      : { loading: Boolean(path), data: undefined, error: undefined };
+      : {
+          loading: Boolean(path),
+          data: retainOnReload && path && state.key === path ? state.data : undefined,
+          error: undefined,
+        };
   return { ...current, reload: () => setRevision((value) => value + 1) };
 }
 

@@ -8,6 +8,7 @@ from werkzeug.exceptions import HTTPException
 
 from backend.api.alerts import alerts
 from backend.api.discussions import discussions
+from backend.api.engagement import engagement
 from backend.api.errors import (
     APIError,
     error_response,
@@ -61,7 +62,7 @@ def create_app(config=None):
             }
         },
     )
-    for blueprint in (api_blueprint, workspace, alerts, discussions):
+    for blueprint in (api_blueprint, workspace, alerts, discussions, engagement):
         app.register_blueprint(blueprint)
     app.register_error_handler(APIError, handle_api_error)
     app.register_error_handler(ArxivError, handle_arxiv_error)
