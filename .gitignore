@@ -49,6 +49,7 @@ secrets/
 # Dependencies and generated builds
 node_modules/
 .vite/
+*.tsbuildinfo
 .next/
 build/
 dist/
